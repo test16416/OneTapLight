@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>免费节点一键转换 · 点亮城市</title>
+<style>__PAGE_CSS__</style>
+</head>
+<body>
+<div class="terms-mask" id="termsMask"><div class="terms-box">
+<h2>使用条款</h2>
+<p>本软件仅供学习交流使用，请在下载后 <b>24 小时内删除</b>。</p>
+<p>不得用于违法用途，使用后果自负。</p>
+<p>直连看运营商和地区，端点随时可能被封，当备用别当主力。</p>
+<div class="terms-btns"><button class="primary" onclick="agreeTerms()">同意并继续</button><button class="danger" onclick="disagreeTerms()">不同意退出</button></div>
+</div></div>
+
+<div class="wrap">
+<div class="warn">⚠️ 先说清：直连看运营商和地区，我能通不代表你能通，端点随时可能被封。当备用别当主力。</div>
+<h1>免费节点一键转换</h1>
+<p class="sub">三步：粘贴配置 → 自动生成 → 复制保存。纯前端处理，私钥不上传；配置列表只存在你本机浏览器里，可随时删除。</p>
+
+<div class="card">
+<label>第 1 步：粘贴 .conf 配置全文（或把 .conf 文件拖进页面）</label>
+<textarea id="conf" placeholder="把 GetIP / Route64 下载的 .conf 全文粘贴到这里"></textarea>
+<div id="platform"></div>
+<div id="confErr" class="err"></div>
+<div id="profileList" class="profiles"></div>
+<div style="margin-top:8px"><button id="clearProfilesBtn" style="display:none;color:#c0392b;border:1px solid #e6a9a2;background:#fff;border-radius:10px;padding:6px 14px;font-size:13px;cursor:pointer">清空全部配置</button></div>
+<p class="hint">粘贴或拖入新配置会自动加入列表，点列表切换，✎ 改名、× 删除，「清空全部配置」会删掉所有保存的配置。配置只存在本机浏览器（localStorage），不上传；列表不显示私钥，截图不露出。共用电脑请用完删除。</p>
+<label>第 2 步（可选）：粘贴一条前置节点（直连不通时二跳用，需支持 UDP）</label>
+<textarea id="front" placeholder="不填也可以，二跳版会用占位地址，导入前记得换成自己的前置"></textarea>
+<label>DNS64 开关</label>
+<div>
+<label class="switch" title="DNS64 开关"><input type="checkbox" id="dnsSwitch" autocomplete="off"><span class="slider"></span></label>
+<span id="dnsLabel" style="font-weight:700">DNS64 已关（X 打不开时打开）</span>
+<select id="dnsSel" disabled style="padding:6px 8px;font-size:13px">
+<option value="auto" selected>自动（双 DNS64）</option>
+<option value="ztvi">美国（ZTVI）</option>
+<option value="nat64ash">美国阿什本</option>
+<option value="level66">德国</option>
+<option value="level66b">德国备用</option>
+<option value="nat64nl">荷兰</option>
+<option value="nat64uk">英国</option>
+<option value="trex">芬兰坦佩雷</option>
+<option value="nat64hel">芬兰赫尔辛基</option>
+<option value="go6lab">斯洛文尼亚</option>
+</select>
+<span class="hint">默认关，用配置原来的 DNS。X 打不开时打开 DNS64，换地区或开关后会自动重新生成；在一键点亮软件里切换会自动重连，出口国家看 ip-go 的 IPv4 出口，IPv6 出口不变是正常的。</span>
+</div>
+<label>直连版（直接用）</label>
+<textarea id="outDirect" class="out" readonly placeholder="粘贴配置后自动生成"></textarea>
+<button id="copyDirect">复制直连版内容</button><button id="dlDirect" class="ghost">下载直连版</button>
+<label>二跳版（直连不通时套前置）</label>
+<p class="hint">直连不通时切二跳；在一键点亮软件里切换会自动重连，不用手动断开。</p>
+<textarea id="outChain" class="out" readonly placeholder="粘贴配置后自动生成"></textarea>
+<button id="copyChain">复制二跳版内容</button><button id="dlChain" class="ghost">下载二跳版</button>
+<p class="hint">复制后新建记事本粘贴，另存为 1-直连测试.yaml / 2-二跳链式测试.yaml，保存类型选「所有文件」，编码 UTF-8，再导入 Clash Verge。导入后到「代理」页确认选中的是出口节点。</p>
+<div id="copyMsg" class="hint"></div>
+<p class="hint"><a class="btn" href="https://ip-go.com" target="_blank" rel="noopener" style="display:inline-block;background:linear-gradient(180deg,#ffffff,#e8f1fc);border:1px solid #9dbfdd;color:#1a5fb4;text-decoration:none;border-radius:12px;padding:10px 20px;box-shadow:0 3px 0 #9dbfdd,0 5px 10px rgba(22,60,110,.12)"><svg width="18" height="18" style="vertical-align:-4px;margin-right:6px;border-radius:4px" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect x='3' y='3' width='506' height='506' rx='112' fill='#ffffff' stroke='#dbe4ec' stroke-width='6'/><path d='M208.1 434.7A185 185 0 0 1 104.5 149.9' fill='none' stroke='#d63a3a' stroke-width='51' stroke-linecap='round'/><path d='M104.5 149.9A185 185 0 0 1 407.5 149.9' fill='none' stroke='#f0b23e' stroke-width='51' stroke-linecap='round'/><path d='M407.5 149.9A185 185 0 0 1 303.9 434.7' fill='none' stroke='#159947' stroke-width='51' stroke-linecap='round'/><text x='256' y='298' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='164' fill='#0b5fa5' text-anchor='middle'>IP</text><text x='260' y='350' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='35' letter-spacing='8' fill='#159947' text-anchor='middle'>PURE</text></svg>查看IP</a></p>
+</div>
+
+<div class="card">
+<h3>💡 点亮城市</h3>
+<p class="hint">各城市直连实测统计：哪个城市通、哪个不通，一眼看清。数据来自大家匿名上报（默认开启，可随时关闭）。城市和运营商会自动读取填好，可修改或关闭上报；若已开代理，读到的可能是出口城市，请改成本地城市。</p>
+<div id="cities"><p class="hint">加载中…</p></div>
+<label>我也上报一条</label>
+<input id="rCity" placeholder="城市，如 广州" maxlength="30">
+<input id="rIsp" placeholder="运营商，如 电信" maxlength="30">
+<select id="rPlatform"><option>GetIP</option><option>Route64</option><option>Proton</option><option>UnioHost</option><option>6Project</option><option>tahio</option><option>其他</option></select>
+<select id="rOk"><option value="1">直连通</option><option value="0">直连不通</option></select>
+<input id="rDelay" type="number" min="0" max="10000" placeholder="延迟 ms（可不填）">
+<div id="rGeoNote" class="hint">正在自动读取城市和运营商…</div>
+<div class="consent"><label style="font-weight:400;margin:0"><input type="checkbox" id="rConsent" checked autocomplete="off"> 连接后匿名上报城市、运营商、通不通、延迟，不传 IP 和私钥，可随时关闭。</label></div>
+<button id="rSubmit">上报点亮</button>
+<div id="rMsg" class="hint"></div>
+</div>
+
+<h2>免费平台收纳（按好用排序）</h2>
+<div class="grid">
+<div class="card"><span class="badge rank">第1名</span> <span class="badge">已实测直连成功</span><h3>GetIP</h3><p>台湾台北 / 彰化</p><p>每月 100GB，最多 5 条，3 个月免费续期；影音限速 5Mbps</p><p>实测延迟 380ms，纯净度 90，但 IP 定位显示美国</p><p><b>排序理由：</b>已实测直连成功，台湾近，每月100GB，纯小白首选</p><a class="btn" href="https://getip.online" target="_blank" rel="noopener">打开官网</a></div>
+<div class="card"><span class="badge rank">第2名</span> <span class="badge green">已实测直连</span><h3>Route64</h3><p>日本 / 美国 / 欧洲多国</p><p>不计量流量，设计 200M，免费 1 条；配置尾部 ping 行要删（本页自动删）</p><p>条款可随时限速，禁 BT 和多账号</p><p><b>排序理由：</b>不限量、设计200M、多国可选，已实测直连成功</p><a class="btn" href="https://route64.org" target="_blank" rel="noopener">打开官网</a></div>
+<div class="card"><span class="badge rank">第3名</span> <span class="badge grey">对照备选</span><h3>Proton VPN Free</h3><p>免费含日本 / 新加坡，不能选国家</p><p>无限流量，双栈不用改 DNS</p><p><b>排序理由：</b>双栈不用改DNS最省事，但不能选国家</p><a class="btn" href="https://protonvpn.com/free-vpn/pc" target="_blank" rel="noopener">打开官网</a></div>
+<div class="card"><span class="badge rank">第4名</span> <span class="badge orange">注册即开</span><h3>UnioHost</h3><p>法国，欧洲出口</p><p>免费 /56 网段，200M，无绑卡注册即开；欧洲延迟高</p><p><b>排序理由：</b>无绑卡注册即开，但法国远、延迟高</p><a class="btn" href="https://uniohost.net/en/ipv6-gratuit/" target="_blank" rel="noopener">打开官网</a></div>
+<div class="card"><span class="badge rank">第5名</span> <span class="badge orange">需审核</span><h3>6Project</h3><p>香港 / 东京 / 新加坡等 16 个节点</p><p>人工审核 1-24 小时，申请前先确认是否收费</p><p><b>排序理由：</b>有香港节点，但要等审核，申请前先确认收费</p><a class="btn" href="https://6project.org/request-ipv6" target="_blank" rel="noopener">打开官网</a></div>
+<div class="card"><span class="badge rank">第6名</span> <span class="badge grey">备选</span><h3>tahio</h3><p>挪威奥斯陆</p><p>免费 50M；标准端口 51820，大陆直连不利</p><p><b>排序理由：</b>挪威远、标准端口直连不利，垫底备用</p><a class="btn" href="https://tb.tahio.eu/" target="_blank" rel="noopener">打开官网</a></div>
+<div class="card"><span class="badge">自有工具</span><h3>IP 纯净度检测</h3><p>查出口 IP 位置、纯净度、住宅/机房</p><p>连上节点后打开，看出口是不是你选的国家</p><a class="btn" href="https://ip-go.com" target="_blank" rel="noopener"><svg width="18" height="18" style="vertical-align:-4px;margin-right:6px;border-radius:4px" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect x='3' y='3' width='506' height='506' rx='112' fill='#ffffff' stroke='#dbe4ec' stroke-width='6'/><path d='M208.1 434.7A185 185 0 0 1 104.5 149.9' fill='none' stroke='#d63a3a' stroke-width='51' stroke-linecap='round'/><path d='M104.5 149.9A185 185 0 0 1 407.5 149.9' fill='none' stroke='#f0b23e' stroke-width='51' stroke-linecap='round'/><path d='M407.5 149.9A185 185 0 0 1 303.9 434.7' fill='none' stroke='#159947' stroke-width='51' stroke-linecap='round'/><text x='256' y='298' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='164' fill='#0b5fa5' text-anchor='middle'>IP</text><text x='260' y='350' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='35' letter-spacing='8' fill='#159947' text-anchor='middle'>PURE</text></svg>查看IP</a></div>
+</div>
+
+<div class="card">
+<h3>避坑名单</h3>
+<p>akunssh：7 天到期，要反复重开。OpenTunnel：免费 WireGuard 已取消。tunnel64：WireGuard 是付费的。Hurricane Electric：SIT 协议不是 WireGuard，还要公网 IP。GhostTunnel / Karabro：本期不做。</p>
+</div>
+</div>
+<p class="hint" style="text-align:center">仅供学习交流使用，请在下载后24小时内删除；不得用于违法用途，使用后果自负。</p>
+
+<script>__PAGE_JS__</script>
+</body>
+</html>

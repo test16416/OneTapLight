@@ -1,0 +1,9 @@
+*.exe
+*.zip
+*.apk
+mihomo*
+*.conf
+*.yaml
+!*.example.yaml
+dist/
+.DS_Store

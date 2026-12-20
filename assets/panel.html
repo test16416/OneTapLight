@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一键点亮 v0.1.19 · 免费隧道节点一键连接</title>
+<style>__PANEL_CSS__</style></head><body><div class="terms-mask" id="termsMask"><div class="terms-box">
+<h2>使用条款</h2>
+<p>本软件仅供学习交流使用，请在下载后 <b>24 小时内删除</b>。</p>
+<p>不得用于违法用途，使用后果自负。</p>
+<p>直连看运营商和地区，端点随时可能被封，当备用别当主力。</p>
+<div class="terms-btns"><button class="primary" onclick="agreeTerms()">同意并继续</button><button class="danger" onclick="disagreeTerms()">不同意退出</button></div>
+</div></div>
+<div class="wrap">
+<h1>一键点亮 <small style="font-size:14px;color:#5a7a96">免费隧道节点一键连接 · v0.1.19 真机测试版</small></h1>
+<p class="sub">粘贴配置 → 一键连接。私钥只在本机处理，不上传。</p>
+
+<div class="card">
+<div class="step">第 1 步：粘贴隧道配置（.conf 全文，也可以把文件拖进来）</div>
+<textarea id="conf" placeholder="[Interface]&#10;PrivateKey = ...&#10;Address = ...&#10;&#10;[Peer]&#10;PublicKey = ...&#10;Endpoint = ..."></textarea>
+<div id="badge"></div>
+<div id="profileList" class="profiles"></div>
+<div style="margin-top:8px"><button id="clearProfilesBtn" class="btnlink" style="display:none;color:#c0392b;border-color:#e6a9a2;padding:6px 14px;font-size:13px" onclick="clearProfiles()">清空全部配置</button></div>
+<p class="note">粘贴或拖入新配置会自动加入列表，点列表里的配置就能切换（已连接时自动重连），✎ 改名、× 删除，「清空全部配置」会删掉所有保存的配置并断开当前连接。配置加密存在本机，不上传；列表不显示私钥，截图不露出。</p>
+</div>
+
+<div class="card">
+<div class="step">第 2 步：选连接方式</div>
+<div class="row">
+<div class="seg">
+<button id="mDirect" class="on" onclick="setMode('direct')">直连</button>
+<button id="mChain" onclick="setMode('chain')">二跳（直连不通时）</button>
+</div>
+<span class="note">直连不通时切二跳，会自动重连。</span>
+</div>
+<div class="row" style="margin-top:12px">
+<label class="switch" title="DNS64 开关"><input type="checkbox" id="dnsSwitch" autocomplete="off" onchange="dnsChanged()"><span class="slider"></span></label>
+<span style="font-weight:700" id="dnsLabel">DNS64 已关（X 打不开时打开）</span>
+<select id="dnsSel" disabled onchange="dnsChanged()" style="padding:6px 8px;font-size:13px">
+<option value="auto" selected>自动（双 DNS64）</option>
+<option value="ztvi">美国（ZTVI）</option>
+<option value="nat64ash">美国阿什本</option>
+<option value="level66">德国</option>
+<option value="level66b">德国备用</option>
+<option value="nat64nl">荷兰</option>
+<option value="nat64uk">英国</option>
+<option value="trex">芬兰坦佩雷</option>
+<option value="nat64hel">芬兰赫尔辛基</option>
+<option value="go6lab">斯洛文尼亚</option>
+</select>
+<span class="note">默认关，用配置原来的 DNS。X 打不开时打开 DNS64；换地区或开关后会自动重连，出口国家看 ip-go 的 IPv4 出口；IPv6 出口不变是正常的。</span>
+</div>
+<div id="frontBox" style="display:none;margin-top:12px">
+<p class="note">粘贴一条你自己的、支持 UDP 的前置节点（Clash 格式，以 - name: 开头）。没有前置就先测直连。</p>
+<textarea id="front" class="small" placeholder="- name: 我的节点&#10;  type: hysteria2&#10;  server: ..."></textarea>
+</div>
+</div>
+
+<div class="card">
+<div class="step">第 3 步：连接</div>
+<div class="row">
+<button class="primary" id="connectBtn" onclick="connect()">一键连接</button>
+<button class="ghost" id="disconnectBtn" onclick="disconnect()">断开</button>
+<button class="danger" id="exitBtn" onclick="exitApp()">退出程序</button>
+<a class="btnlink" href="https://ip-go.com" target="_blank" rel="noopener"><svg width="18" height="18" style="vertical-align:-4px;margin-right:6px;border-radius:4px" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect x='3' y='3' width='506' height='506' rx='112' fill='#ffffff' stroke='#dbe4ec' stroke-width='6'/><path d='M208.1 434.7A185 185 0 0 1 104.5 149.9' fill='none' stroke='#d63a3a' stroke-width='51' stroke-linecap='round'/><path d='M104.5 149.9A185 185 0 0 1 407.5 149.9' fill='none' stroke='#f0b23e' stroke-width='51' stroke-linecap='round'/><path d='M407.5 149.9A185 185 0 0 1 303.9 434.7' fill='none' stroke='#159947' stroke-width='51' stroke-linecap='round'/><text x='256' y='298' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='164' fill='#0b5fa5' text-anchor='middle'>IP</text><text x='260' y='350' font-family='Arial,Helvetica,sans-serif' font-weight='800' font-size='35' letter-spacing='8' fill='#159947' text-anchor='middle'>PURE</text></svg>查看IP</a>
+<span id="msg">未连接</span>
+</div>
+<div class="status" style="margin-top:14px">
+<div class="stat"><span>状态</span><b id="sState">未连接</b></div>
+<div class="stat"><span>平台</span><b id="sPlat">-</b></div>
+<div class="stat"><span>延迟</span><b id="sDelay">-</b></div>
+<div class="stat"><span>出口 IP</span><b id="sIP">-</b></div>
+<div class="stat"><span>出口位置</span><b id="sLoc">-</b></div>
+</div>
+<p class="note">延迟含 DNS 绕行，数字偏高，看打开网页快不快。断开/退出会自动恢复你原来的系统代理。</p>
+</div>
+
+<div class="card">
+<div class="step">点亮城市</div>
+<p class="note">连接后匿名上报城市、运营商、通不通、延迟，不传 IP 和私钥，可随时关闭。
+帮同城市的人少走弯路。城市和运营商会自动读取填好，可修改或关闭上报。</p>
+<div class="row">
+<label style="display:flex;gap:8px;align-items:center;cursor:pointer">
+<input type="checkbox" id="lightCity" __CONSENT_CHECKED__ data-consent="__CONSENT_STATE__" autocomplete="off" onchange="lightCityToggle()" style="width:18px;height:18px">
+<span>匿名上报我的测试结果（默认开启，可随时关闭）</span>
+</label>
+</div>
+<div id="cityList"></div><p class="note">本机记录演示，服务器上线后显示大家的上报。</p><div id="lightCityBox" style="margin-top:12px;display:__CONSENT_DISPLAY__">
+<div class="row">
+<input id="lcCity" placeholder="城市，如：广州" style="padding:10px;border:1px solid #c4d9ec;border-radius:10px">
+<input id="lcISP" placeholder="运营商，如：电信" style="padding:10px;border:1px solid #c4d9ec;border-radius:10px">
+<button class="ghost" id="reportBtn" onclick="lightCitySubmit()">上报这一条</button>
+</div>
+<p class="note" id="lcGeoNote">正在自动读取城市和运营商…</p>
+<p class="note" id="lcNote">服务器还没上线，现在只会存在本机，不会上传到任何地址。</p>
+</div>
+</div>
+
+<div class="card">
+<div class="step">免费平台（新窗口打开官网）</div>
+<div class="plats">
+__PLATFORMS__
+</div>
+<p class="note">直连看运营商和地区，端点随时可能被封，当备用别当主力。</p>
+</div>
+<p class="note" style="text-align:center">仅供学习交流使用，请在下载后24小时内删除；不得用于违法用途，使用后果自负。</p>
+</div>
+<script>__PANEL_JS__</script></body></html>

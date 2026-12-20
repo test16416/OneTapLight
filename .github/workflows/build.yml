@@ -1,0 +1,32 @@
+name: build
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: go test ./...
+      - name: Build exe
+        shell: bash
+        run: |
+          GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui" -o "一键点亮.exe" .
+      - name: Download Mihomo core
+        shell: bash
+        run: |
+          curl -L -o mihomo.zip https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-windows-amd64-compatible-v1.19.35.zip
+          unzip -o mihomo.zip
+          mv mihomo-windows-amd64-compatible.exe mihomo.exe || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yijiandianliang-windows
+          path: |
+            一键点亮.exe
+            mihomo.exe
+  # android:
+  #   安卓版就绪后启用：构建 APK 并上传 artifact
