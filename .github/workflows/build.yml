@@ -17,11 +17,11 @@ jobs:
         run: |
           GOOS=windows GOARCH=amd64 go build -ldflags "-H windowsgui" -o "一键点亮.exe" .
       - name: Download Mihomo core
-        shell: bash
+        shell: pwsh
         run: |
-          curl -L -o mihomo.zip https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-windows-amd64-compatible-v1.19.35.zip
-          unzip -o mihomo.zip
-          mv mihomo-windows-amd64-compatible.exe mihomo.exe || true
+          Invoke-WebRequest -Uri https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-windows-amd64-compatible-v1.19.35.zip -OutFile mihomo.zip
+          Expand-Archive -Force mihomo.zip -DestinationPath .
+          if (Test-Path mihomo-windows-amd64-compatible.exe) { Move-Item -Force mihomo-windows-amd64-compatible.exe mihomo.exe }
       - uses: actions/upload-artifact@v4
         with:
           name: yijiandianliang-windows
