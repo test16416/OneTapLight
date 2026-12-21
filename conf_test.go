@@ -211,3 +211,29 @@ func TestParseRoute64IPEndpoint(t *testing.T) {
 		t.Fatalf("GetIP 应识别台北: %+v", cfg4)
 	}
 }
+
+func TestUnioHostConf(t *testing.T) {
+	conf := "# Vos adresses UnioHost\n[Interface]\nPrivateKey = fakePrivateKey000000000000000000000000000000=\nAddress = 2a0c:b641:f7d:1a8::2/64, 2a0c:b641:f7c:9a00::1/128\nMTU = 1420\nPostUp = ip -6 route add unreachable 2a0c:b641:f7c:9a00::/56\nPostDown = ip -6 route del unreachable 2a0c:b641:f7c:9a00::/56\n[Peer]\nPublicKey = fakePublicKey00000000000000000000000000000000=\nEndpoint = 194.28.99.217:51170\nAllowedIPs = ::/0\nPersistentKeepalive = 25\n"
+	cfg, err := parseConf(conf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Platform != "UnioHost" || len(cfg.Address) != 2 {
+		t.Fatalf("应识别 UnioHost 且保留两地址: %+v", cfg)
+	}
+	y := buildYAML(cfg, "", "s", nil)
+	if n := strings.Count(y, "    ipv6:"); n != 1 {
+		t.Fatalf("yaml 应只有一个 ipv6 键，实际 %d:\n%s", n, y)
+	}
+	if strings.Contains(y, "PostUp") {
+		t.Fatalf("yaml 不应含 PostUp:\n%s", y)
+	}
+	// 无注释靠地址段识别
+	cfg2, err := parseConf("[Interface]\nPrivateKey = k\nAddress = 2a0c:b641::2/64\n[Peer]\nPublicKey = p\nEndpoint = 1.2.3.4:51170\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg2.Platform != "UnioHost" {
+		t.Fatalf("地址段应识别 UnioHost: %+v", cfg2)
+	}
+}

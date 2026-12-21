@@ -17,24 +17,36 @@ document.getElementById('mDirect').className=m==='direct'?'on':'';
 document.getElementById('mChain').className=m==='chain'?'on':'';
 document.getElementById('frontBox').style.display=m==='chain'?'block':'none';
 if(changed)scheduleReconnect();}
+
+// ---- 私钥打码：文本框只显示打码版，真实配置只存内存变量，截图不露私钥 ----
+let realConf='';
+const KEY_MASK='••••••••••••••••（私钥已打码）';
+function maskConf(conf){return String(conf).replace(/^([ \t]*PrivateKey[ \t]*=[ \t]*).*$/mi,'$1'+KEY_MASK);}
+function getConf(){
+const shown=document.getElementById('conf').value;
+if(shown.indexOf(KEY_MASK)>=0&&realConf){
+const m=realConf.match(/^[ \t]*PrivateKey[ \t]*=[ \t]*(.+)$/mi);
+if(m)return shown.replace(KEY_MASK,m[1].trim());}
+return shown;}
+function setConfDisplay(conf){realConf=conf;document.getElementById('conf').value=maskConf(conf);}
 let timer;
 document.getElementById('conf').addEventListener('input',()=>{
 clearTimeout(timer);timer=setTimeout(parseConf,400);});
 async function parseConf(){
-const conf=document.getElementById('conf').value.trim();
+const conf=getConf().trim();
 const badge=document.getElementById('badge');
 if(!conf){badge.innerHTML='';return;}
 const r=await fetch('/api/parse',{method:'POST',body:JSON.stringify({conf})});
 const d=await r.json();
 badge.innerHTML=d.ok?'<span class="badge">已识别 '+d.platform+' 节点 · '+d.endpoint+'</span>'
 :'<span class="badge err">'+d.error+'</span>';
-if(d.ok)autoAddProfile(conf);}
+if(d.ok){setConfDisplay(conf);autoAddProfile(conf);}}
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();
 const f=e.dataTransfer.files[0];if(!f)return;
-document.getElementById('conf').value=await f.text();parseConf();});
+setConfDisplay(await f.text());parseConf();});
 async function connect(reconnect){
-const conf=document.getElementById('conf').value;
+const conf=getConf();
 const front=document.getElementById('front').value;
 if(reconnect&&mode==='chain'&&!front.trim()){
 setMsg('二跳要先粘贴前置节点，粘贴后点「一键连接」（当前连接没断）',6000);
@@ -118,7 +130,7 @@ renderLocalMap();const rb=document.getElementById('reportBtn');rb.textContent='�
 async function poll(){
 try{const r=await fetch('/api/status');const d=await r.json();
 lastConnected=!!d.connected;
-if(Date.now()>=msgHoldUntil)document.getElementById('msg').textContent=d.message;
+if(Date.now()>=msgHoldUntil)document.getElementById('msg').textContent=d.message;if(d.logPath)document.getElementById('logPath').value=d.logPath;
 if(d.connected){busy=false;setConnectBtn('已连接（点这里重连）');}
 else if(!busy)setConnectBtn('一键连接');
 document.getElementById('sState').textContent=d.connected?('已连接（'+(d.mode==='chain'?'二跳':'直连')+'）'):'未连接';
@@ -131,9 +143,14 @@ document.getElementById('sLoc').textContent=d.exitLoc||'-';
 // ---- 多个配置文件：列表只显示名称/平台，私钥不进列表 ----
 let lastAutoAdd='';
 async function autoAddProfile(conf){
-if(conf===lastAutoAdd)return;lastAutoAdd=conf;
+if(conf===lastAutoAdd)return;
 try{const r=await fetch('/api/profiles',{method:'POST',body:JSON.stringify({conf})});
-const d=await r.json();if(d.ok)renderProfiles(d);}catch(e){}}
+const d=await r.json();
+if(d.ok){lastAutoAdd=conf;renderProfiles(d);
+if(d.message){const b=document.getElementById('badge');
+b.innerHTML+=' <span class="badge">'+escHtml(d.message)+'</span>';}}
+else setMsg('配置没加入列表：'+(d.error||'未知错误')+'，再粘贴一次试试',8000);
+}catch(e){setMsg('配置没加入列表：程序没响应，再粘贴一次试试',8000);}}
 function renderProfiles(d){
 const box=document.getElementById('profileList');
 const cb=document.getElementById('clearProfilesBtn');if(cb)cb.style.display=(d.profiles&&d.profiles.length)?'':'none';
@@ -146,13 +163,13 @@ box.innerHTML=d.profiles.map(p=>
 async function loadProfiles(restore){
 try{const r=await fetch('/api/profiles');const d=await r.json();
 if(!d.ok)return;renderProfiles(d);
-if(restore&&d.selectedId&&!document.getElementById('conf').value.trim())
+if(restore&&d.selectedId&&!getConf().trim())
 await selectProfile(d.selectedId,true);}catch(e){}}
 async function selectProfile(id,silent){
 try{const r=await fetch('/api/profiles/select',{method:'POST',body:JSON.stringify({id})});
 const d=await r.json();if(!d.ok){alert(d.error);return;}
 renderProfiles(d);
-document.getElementById('conf').value=d.conf;lastAutoAdd=d.conf.trim();parseConf();
+setConfDisplay(d.conf);lastAutoAdd=d.conf.trim();parseConf();
 if(!silent)scheduleReconnect();}catch(e){}}
 async function deleteProfile(id,name){
 if(!confirm('删除配置「'+name+'」？删了就没了。'))return;
@@ -165,10 +182,14 @@ renderProfiles(await r.json());}
 async function clearProfiles(){
 if(!confirm('清空全部保存的配置？当前连接会断开，删了就没了。'))return;
 const r=await fetch('/api/profiles/clear',{method:'POST'});const d=await r.json();
-renderProfiles(d);document.getElementById('conf').value='';lastAutoAdd='';
+renderProfiles(d);setConfDisplay('');lastAutoAdd='';
 document.getElementById('badge').innerHTML='';poll();}
 loadProfiles(true);
 setInterval(poll,1500);poll();
 
 function agreeTerms(){document.getElementById('termsMask').style.display='none';}
 function disagreeTerms(){exitApp();}
+
+async function copyLogPath(){const v=document.getElementById('logPath').value;try{await navigator.clipboard.writeText(v);setMsg('日志路径已复制',3000);}catch(e){const i=document.getElementById('logPath');i.select();document.execCommand('copy');setMsg('日志路径已复制',3000);}}
+async function openLog(){await fetch('/api/openlog',{method:'POST'});}
+async function openLogDir(){await fetch('/api/openlog?dir=1',{method:'POST'});}

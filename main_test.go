@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -81,5 +82,22 @@ func TestRenderConsentState(t *testing.T) {
 	}
 	if html := renderPanel(true); !contains(html, "正在重连") || !contains(html, "会自动重连") {
 		t.Fatal("面板应带自动重连逻辑与小字说明")
+	}
+}
+
+func TestAllocPortsRandomFree(t *testing.T) {
+	allocPorts()
+	if mixedPort <= 0 || ctrlPort <= 0 || mixedPort == ctrlPort {
+		t.Fatalf("端口分配异常 mixed=%d ctrl=%d", mixedPort, ctrlPort)
+	}
+	mixedPort, ctrlPort = 17891, 19091
+}
+
+func TestPanelLogButtons(t *testing.T) {
+	html := renderPanel(false)
+	for _, want := range []string{"复制日志路径", "打开日志", "打开所在文件夹", `id="logPath"`, "v0.1.20"} {
+		if !strings.Contains(html, want) {
+			t.Fatalf("面板缺 %s", want)
+		}
 	}
 }

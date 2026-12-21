@@ -27,7 +27,7 @@ jobs:
       - name: Package zip
         shell: pwsh
         run: |
-          $ver = if ($env:GITHUB_REF_NAME -like 'v*') { $env:GITHUB_REF_NAME } else { 'v0.1.19' }
+          $ver = if ($env:GITHUB_REF_NAME -like 'v*') { $env:GITHUB_REF_NAME } else { 'v0.1.20' }
           $zip = "OneTapLight-$ver-windows.zip"
           Copy-Item packaging/使用说明.txt 使用说明.txt
           Copy-Item packaging/LICENSE-Mihomo.txt LICENSE-Mihomo.txt

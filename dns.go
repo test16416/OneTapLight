@@ -3,11 +3,13 @@ package main
 const (
 	dns64Primary   = "2602:fc59:b0:9e::64"
 	dns64Secondary = "2001:67c:2960::64"
-	mixedPort      = 17891
-	ctrlPort       = 19091
 	exitName       = "出口"
 	frontName      = "前置节点"
 )
+
+// mixedPort/ctrlPort 每次连接前随机分配空闲端口，防旧内核/其他程序占用固定端口。
+var mixedPort = 17891
+var ctrlPort = 19091
 
 // dns64Options 面板可选的 DNS64。auto 为双 DNS64（默认），
 // 其余为单个 DNS64，X 打不开时手动切换。

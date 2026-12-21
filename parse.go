@@ -39,10 +39,10 @@ func stripPingLines(conf string) string {
 			strings.Contains(low, "ping") {
 			continue
 		}
-		// PostUp/PreDown 里的 ping 命令
-		if (strings.HasPrefix(low, "postup") || strings.HasPrefix(low, "predown") ||
-			strings.HasPrefix(low, "preup") || strings.HasPrefix(low, "postdown")) &&
-			strings.Contains(low, "ping") {
+		// PostUp/PostDown/PreUp/PreDown 是 Linux wg-quick 命令（UnioHost 等），
+		// Windows/Mihomo 用不了，整行删掉
+		if strings.HasPrefix(low, "postup") || strings.HasPrefix(low, "postdown") ||
+			strings.HasPrefix(low, "preup") || strings.HasPrefix(low, "predown") {
 			continue
 		}
 		out = append(out, line)
@@ -120,10 +120,17 @@ func detectPlatformRegion(raw, host string, addresses []string) (string, string)
 		platform = "GetIP"
 	case strings.Contains(h, "route64") || strings.Contains(strings.ToLower(raw), "route64"):
 		platform = "Route64"
+	case strings.Contains(strings.ToLower(raw), "uniohost"):
+		platform = "UnioHost"
 	default:
 		for _, a := range addresses {
-			if strings.HasPrefix(strings.ToLower(strings.TrimSpace(a)), "2a11:6c7:") {
+			la := strings.ToLower(strings.TrimSpace(a))
+			if strings.HasPrefix(la, "2a11:6c7:") {
 				platform = "Route64"
+				break
+			}
+			if strings.HasPrefix(la, "2a0c:b641:") {
+				platform = "UnioHost"
 				break
 			}
 		}

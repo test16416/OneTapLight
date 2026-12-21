@@ -35,12 +35,19 @@ func buildYAML(cfg *WGConfig, front string, secret string, dns64 []string) strin
 	b.WriteString("    type: wireguard\n")
 	fmt.Fprintf(&b, "    server: %s\n", cfg.Host)
 	fmt.Fprintf(&b, "    port: %d\n", cfg.Port)
+	// Address 可能带两个 IPv6（UnioHost /64+/128），Mihomo 只收一个，
+	// 重复写 ipv6: 键会让内核起不来；每类只取第一个
+	seenV4, seenV6 := false, false
 	for _, a := range cfg.Address {
 		ip := strings.Split(a, "/")[0]
 		if strings.Contains(ip, ":") {
-			fmt.Fprintf(&b, "    ipv6: %s\n", ip)
-		} else {
+			if !seenV6 {
+				fmt.Fprintf(&b, "    ipv6: %s\n", ip)
+				seenV6 = true
+			}
+		} else if !seenV4 {
 			fmt.Fprintf(&b, "    ip: %s\n", ip)
+			seenV4 = true
 		}
 	}
 	fmt.Fprintf(&b, "    private-key: %s\n", cfg.PrivateKey)

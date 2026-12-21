@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>一键点亮 v0.1.19 · 免费隧道节点一键连接</title>
+<title>一键点亮 v0.1.20 · 免费隧道节点一键连接</title>
 <style>__PANEL_CSS__</style></head><body><div class="terms-mask" id="termsMask"><div class="terms-box">
 <h2>使用条款</h2>
 <p>本软件仅供学习交流使用，请在下载后 <b>24 小时内删除</b>。</p>
@@ -10,7 +10,7 @@
 <div class="terms-btns"><button class="primary" onclick="agreeTerms()">同意并继续</button><button class="danger" onclick="disagreeTerms()">不同意退出</button></div>
 </div></div>
 <div class="wrap">
-<h1>一键点亮 <small style="font-size:14px;color:#5a7a96">免费隧道节点一键连接 · v0.1.19 真机测试版</small></h1>
+<h1>一键点亮 <small style="font-size:14px;color:#5a7a96">免费隧道节点一键连接 · v0.1.20</small></h1>
 <p class="sub">粘贴配置 → 一键连接。私钥只在本机处理，不上传。</p>
 
 <div class="card">
@@ -71,6 +71,13 @@
 <div class="stat"><span>出口位置</span><b id="sLoc">-</b></div>
 </div>
 <p class="note">延迟含 DNS 绕行，数字偏高，看打开网页快不快。断开/退出会自动恢复你原来的系统代理。</p>
+<div class="row" style="margin-top:8px;align-items:center">
+<span class="note">内核日志：</span>
+<input id="logPath" readonly value="" style="flex:1;min-width:200px;padding:6px 8px;border:1px solid #c9d8e6;border-radius:8px;background:#f4f9fd;color:#33536e" onclick="this.select()">
+<button class="ghost" onclick="copyLogPath()">复制日志路径</button>
+<button class="ghost" onclick="openLog()">打开日志</button>
+<button class="ghost" onclick="openLogDir()">打开所在文件夹</button>
+</div>
 </div>
 
 <div class="card">

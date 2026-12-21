@@ -28,6 +28,8 @@ func connect(cfg *WGConfig, front, mode string, dns64 []string, reconnect bool) 
 		}
 	}
 	disconnect()
+	killStaleKernel()
+	allocPorts()
 	if reconnect {
 		st.setMsg("正在重连…")
 	}
@@ -62,7 +64,7 @@ func connect(cfg *WGConfig, front, mode string, dns64 []string, reconnect bool) 
 
 	// 等控制接口起来
 	if !waitCtrl(15 * time.Second) {
-		fail("内核没起来，看日志：" + filepath.Join(appDir(), "kernel.log"))
+		fail("内核没起来，点下方「打开日志」看原因")
 		disconnect()
 		return
 	}
@@ -87,6 +89,13 @@ func disconnect() {
 	st.mu.Unlock()
 	if cmd != nil && cmd.Process != nil {
 		cmd.Process.Kill()
+		// 等进程真退出再返回，防端口还没释放下一次就抢
+		done := make(chan struct{})
+		go func() { cmd.Wait(); close(done) }()
+		select {
+		case <-done:
+		case <-time.After(3 * time.Second):
+		}
 	}
 	sysProxyRestore()
 	if was {

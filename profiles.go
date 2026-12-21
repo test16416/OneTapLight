@@ -199,9 +199,16 @@ func defaultProfileName(platform, region string) string {
 }
 
 func addProfile(conf string) (profileStore, profile, error) {
+	s, p, _, err := addProfileEx(conf)
+	return s, p, err
+}
+
+// addProfileEx 每次粘贴/拖入都新增一条，同平台同名自动编号不覆盖旧配置；
+// 完全相同配置重复粘贴不重复加，existed=true 让面板明确提示「已存在」。
+func addProfileEx(conf string) (profileStore, profile, bool, error) {
 	cfg, err := parseConf(conf)
 	if err != nil {
-		return profileStore{}, profile{}, err
+		return profileStore{}, profile{}, false, err
 	}
 	profilesMu.Lock()
 	defer profilesMu.Unlock()
@@ -211,7 +218,7 @@ func addProfile(conf string) (profileStore, profile, error) {
 		if p.ID == id {
 			s.SelectedID = id
 			saveProfiles(s)
-			return s, p, nil
+			return s, p, true, nil
 		}
 	}
 	p := profile{
@@ -238,9 +245,9 @@ func addProfile(conf string) (profileStore, profile, error) {
 	s.Profiles = append(s.Profiles, p)
 	s.SelectedID = id
 	if err := saveProfiles(s); err != nil {
-		return s, p, err
+		return s, p, false, err
 	}
-	return s, p, nil
+	return s, p, false, nil
 }
 
 func nameTaken(s profileStore, name string) bool {
@@ -325,12 +332,21 @@ func apiProfiles(w http.ResponseWriter, r *http.Request) {
 			Conf string `json:"conf"`
 		}
 		json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&req)
-		s, _, err := addProfile(req.Conf)
+		s, p, existed, err := addProfileEx(req.Conf)
 		if err != nil {
 			writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		writeJSON(w, profileListJSON(s))
+		out := profileListJSON(s)
+		out["added"] = !existed
+		out["existed"] = existed
+		out["profileName"] = p.Name
+		if existed {
+			out["message"] = "这份配置已存在，已选中「" + p.Name + "」，没有重复添加"
+		} else {
+			out["message"] = "已加入列表：「" + p.Name + "」"
+		}
+		writeJSON(w, out)
 		return
 	}
 	profilesMu.Lock()

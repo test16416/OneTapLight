@@ -68,6 +68,14 @@ func main() {
 	mux.HandleFunc("/api/profiles/rename", apiProfileRename)
 	mux.HandleFunc("/api/profiles/clear", apiProfileClear)
 	mux.HandleFunc("/api/geo", apiGeo)
+	mux.HandleFunc("/api/openlog", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("dir") == "1" {
+			openLogDir()
+		} else {
+			openLogFile()
+		}
+		writeJSON(w, map[string]any{"ok": true})
+	})
 	// 启动时（未连接）先读城市/运营商并缓存，连接后不再读，避免读到出口城市
 	go loadGeoOnce()
 	mux.HandleFunc("/api/status", func(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +84,7 @@ func main() {
 		writeJSON(w, map[string]any{
 			"connected": st.connected, "mode": st.mode, "platform": st.platform,
 			"message": st.message, "latencyMs": st.latencyMs,
-			"exitIP": st.exitIP, "exitLoc": st.exitLoc,
+			"exitIP": st.exitIP, "exitLoc": st.exitLoc, "logPath": logPath(),
 		})
 	})
 
